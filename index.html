@@ -144,6 +144,23 @@ textarea{width:100%;min-height:140px;background:var(--panel2);color:var(--text);
 .pill:hover{border-color:var(--accent);text-decoration:none}
 .pill.l0,.pcard.l0{border-left-color:var(--ok)}.pill.l1,.pcard.l1{border-left-color:var(--watch)}.pill.l2,.pcard.l2{border-left-color:var(--stress)}.pill.l3,.pcard.l3{border-left-color:var(--distress)}
 .pcard{border-left:3px solid var(--unav)}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+@media (max-width:1000px){.herogrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.herogrid{grid-template-columns:minmax(0,1fr)}}
+.scorebox{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.scorebox .big{font-family:var(--mono,monospace);font-size:26px;font-weight:600;line-height:1.15;margin:2px 0 4px}
+.delta{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:3px;margin-top:4px}
+.delta.bad{background:rgba(226,82,91,.16);color:var(--distress)}.delta.good{background:rgba(75,178,134,.16);color:var(--ok)}.delta.flat{background:rgba(86,98,112,.2);color:var(--muted)}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.al{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--unav);border-radius:4px;padding:9px 12px;font-size:13px}
+.al a{color:var(--text)}
+.al.det{border-left-color:var(--distress);background:rgba(226,82,91,.06)}.al.rec{border-left-color:var(--ok);background:rgba(75,178,134,.06)}
+.al.det.s1{border-left-color:var(--stress)}
+.al.pol.l0{border-left-color:var(--ok)}.al.pol.l1{border-left-color:var(--watch)}.al.pol.l2{border-left-color:var(--stress)}.al.pol.l3{border-left-color:var(--distress)}
+.alh{display:flex;gap:8px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+.altag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.al.det .altag{color:var(--distress)}.al.rec .altag{color:var(--ok)}
+tr.row.l0 td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.row.l1 td:first-child{box-shadow:inset 3px 0 0 var(--watch)}tr.row.l2 td:first-child{box-shadow:inset 3px 0 0 var(--stress)}tr.row.l3 td:first-child{box-shadow:inset 3px 0 0 var(--distress)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
