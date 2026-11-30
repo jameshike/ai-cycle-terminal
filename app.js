@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const S = { d:null, hist:null, reps:null, hOpen:{} };
-const TABS = [["overview","Overview"],["capital","Credit & capital raising"],["equities","Earnings & shares"],["adoption","Adoption"],["compute","Tokens, GPUs & odds"],["vc","Venture funding"],["build","Build-out, ROIC & bubble"],["macro","Macro & policy"],["reports","Reports & method"]];
+const TABS = [["overview","Overview"],["capital","Credit & capital raising"],["equities","Earnings & shares"],["adoption","Adoption"],["compute","Tokens, GPUs & odds"],["vc","Venture funding"],["calendar","Catalyst calendar"],["build","Build-out, ROIC & bubble"],["macro","Macro & policy"],["reports","Reports & method"]];
 const LVN = ["Normal","Watch","Stress","Distress"];
 const TAGN = {V:"Verified",R:"Reported",E:"Estimate",U:"Unavailable"};
 const NOW = new Date();
@@ -199,6 +199,95 @@ function tipTable(kind){
     h("tbody",null,e.tipping.filter(t=>t.kind===kind).map(t=>h("tr",{class:"row l"+t.lvl},h("td",null,t.name),h("td",{class:"mono",style:"font-size:12px"},t.now),h("td",{class:"mono",style:"font-size:12px"},t.trigger),h("td",null,stEl(t.status,t.lvl)))))));
 }
 
+/* ---------- v3: plugin-framework sections ---------- */
+const IMPC = {H:3, M:1, L:0}, TRC = {Strong:0, Supportive:0, Stable:0, Improving:0, Watch:1, Concerning:2, Broken:3};
+function thesisPanel(){
+  const T = S.d.thesis; if (!T) return null;
+  return h("section",{class:"panel c7",id:"thesis"}, h("h2",null,"AI-cycle thesis scorecard",h("small",null,"conviction: "+T.conviction)),
+    h("p",{style:"font-size:13.5px;margin-bottom:8px"},h("b",null,"Thesis. "),T.statement),
+    h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,h("th",null,"Pillar"),h("th",null,"Expectation"),h("th",null,"Now"),h("th",null,"Trend"))),
+      h("tbody",null,T.pillars.map(p=>h("tr",{class:"row l"+p.lvl},h("td",null,h("b",null,p.p)),h("td",{style:"font-size:12px"},p.expect),h("td",{style:"font-size:12px"},p.now),h("td",null,stEl(p.trend,p.lvl))))))),
+    h("details",{style:"margin-top:8px"}, h("summary",null,"Update log (strengthens / weakens)"),
+      h("ul",{class:"tight",style:"margin-top:6px"}, T.log.map(e=>h("li",null,h("span",{class:"mono"},fmtDate(e.d))," ",h("span",{class:"delta "+(e.impact==="Strengthens"?"good":e.impact==="Weakens"?"bad":"flat")},e.impact)," ",link(e.url,e.x),h("span",{class:"faint"}," · "+e.pillar))))),
+    h("div",{class:"msg",style:"margin-top:8px"},h("b",null,"Would falsify: "),T.falsifiers));
+}
+function weeklyPanel(){
+  const W = S.d.weekly; if (!W) return null;
+  return h("section",{class:"panel c5",id:"weekly"}, h("h2",null,"Week ahead",h("small",null,W.week)),
+    h("div",{class:"ph"},"This week"), h("ul",{class:"tight"},W.this.map(x=>h("li",null,x))),
+    h("div",{class:"ph",style:"margin-top:8px"},"Next week"), h("ul",{class:"tight"},W.next.map(x=>h("li",null,x))),
+    h("div",{class:"bear",style:"margin-top:10px"},h("h3",null,"What it means for the cycle"),h("p",{style:"margin:0"},W.implications)),
+    h("p",{style:"margin-top:8px"},h("a",{href:"#calendar"},"Full catalyst calendar →")));
+}
+function vCalendar(){
+  const C = S.d.calendar||[], up = C.filter(c=>c.status!=="passed").sort((a,b)=>((a.d||"9")>(b.d||"9")?1:-1)), past = C.filter(c=>c.status==="passed");
+  const row = c => h("tr",{class:"row l"+IMPC[c.imp]}, h("td",{class:"mono"}, c.d?fmtDate(c.d):"TBC", c.est?h("div",{class:"faint",style:"font-size:10.5px"},"date est."):null),
+    h("td",null,h("b",null,link(c.url,c.e))), h("td",{class:"mono"},c.who), h("td",null,c.type), h("td",null,stEl({H:"High",M:"Medium",L:"Low"}[c.imp],IMPC[c.imp])),
+    h("td",{style:"font-size:12px"},c.watch), h("td",{style:"font-size:12px"},c.read));
+  return h("div",{class:"grid"},
+    weeklyPanel() && Object.assign(weeklyPanel(),{className:"panel c12"}),
+    h("section",{class:"panel c12",id:"cal"}, h("h2",null,"Catalyst calendar",h("small",null,"red = high impact · amber = medium · green = routine")),
+      h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Date","Event","Who","Type","Impact","What to watch","Cycle read"].map(x=>h("th",null,x)))), h("tbody",null, up.map(row))))),
+    h("section",{class:"panel c12",id:"cal-past"}, h("h2",null,"Recent catalysts and outcomes"),
+      h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Date","Event","Outcome"].map(x=>h("th",null,x)))),
+        h("tbody",null, past.map(c=>h("tr",null,h("td",{class:"mono"},fmtDate(c.d)),h("td",null,h("b",null,link(c.url,c.e))),h("td",{style:"font-size:12.5px"},c.outcome))))))));
+}
+function previewsPanel(){
+  const P = S.d.previews; if (!P) return null;
+  const caseCol = {Bull:"ok", Base:"watch", Bear:"distress"};
+  return h("section",{class:"c12",id:"previews"}, h("div",{class:"ph",style:"margin:4px 0 8px"},"Earnings previews: AI prints ahead"),
+    h("div",{class:"cardgrid"}, P.map(p=>h("article",{class:"card"},
+      h("h3",null,p.name,h("span",{class:"mono"},p.tk+" · "+p.q),h("span",{class:"chip acc"},fmtDate(p.d))),
+      h("div",{class:"faint",style:"font-size:11.5px;margin-bottom:6px"},p.when),
+      kvList(p.cons),
+      h("div",{class:"ph",style:"margin-top:8px"},"Key metrics to watch"), h("ul",{class:"tight",style:"font-size:12.5px"},p.watch.map(x=>h("li",null,x))),
+      h("div",{class:"ph",style:"margin-top:8px"},"Scenarios"),
+      h("div",{class:"tw"},h("table",null,h("tbody",null,p.scen.map(s=>h("tr",null,h("td",null,h("b",{style:"color:var(--"+caseCol[s.case]+")"},s.case)),h("td",{style:"font-size:12px"},s.what),h("td",{style:"font-size:12px"},s.react),h("td",{style:"font-size:12px"},s.cycle)))))),
+      h("p",{style:"font-size:12.5px;margin-top:8px"},h("b",null,"Why it matters: "),p.read),
+      p.note ? h("p",{class:"faint",style:"font-size:11.5px"},p.note) : null))));
+}
+function compsPanel(){
+  const K = S.d.comps; if (!K) return null;
+  return h("section",{class:"panel c12",id:"comps"}, h("h2",null,"Valuation comps",h("small",null,"forward P/E")),
+    h("p",null,K.read),
+    h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Company","Layer","Forward P/E","Growth","Source"].map(x=>h("th",null,x)))),
+      h("tbody",null,K.rows.map(r=>h("tr",null,h("td",null,h("b",null,r.tk)),h("td",{class:"muted"},r.layer),h("td",{class:"mono"},fmtV(r.pe)||h("span",{class:"unav"},"n/a")),h("td",{style:"font-size:12px"},r.growth),h("td",null,srcLine(r.pe))))))),
+    h("p",{class:"faint",style:"font-size:11.5px;margin-top:8px"},K.method));
+}
+function chainPanel(){
+  const C = S.d.chain; if (!C) return null;
+  return h("section",{class:"panel c12",id:"chain"}, h("h2",null,"AI value chain: where profits and stress sit"),
+    h("p",null,S.d.chain_read),
+    h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Layer","Key players","Pricing power","Stress","Read"].map(x=>h("th",null,x)))),
+      h("tbody",null,C.map(c=>h("tr",{class:"row l"+c.lvl},h("td",null,h("b",null,c.layer)),h("td",{style:"font-size:12px"},c.who),h("td",{style:"font-size:12px"},c.power),h("td",null,stEl(LVN[c.lvl],c.lvl)),h("td",{style:"font-size:12.5px"},c.read)))))));
+}
+function macroDash(){
+  const M = S.d.macro_dash; if (!M) return null;
+  const cv = M.curve, max = Math.max(...cv.pts.map(p=>p[1])), min = Math.min(...cv.pts.map(p=>p[1]))-0.2;
+  return [
+    h("section",{class:"panel c12",id:"macro-assess"}, h("h2",null,"Macro-rates regime",h("small",null,"framework: LSEG macro-rates monitor")), h("p",null,M.assessment)),
+    h("section",{class:"panel c7",id:"macro-sum"}, h("h2",null,"Macro summary"),
+      h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Indicator","Current","Prior","Direction","Signal"].map(x=>h("th",null,x)))),
+        h("tbody",null,M.summary.map(r=>h("tr",{class:"row l"+r.lvl},h("td",null,r.ind),h("td",null,valCell(r.cur,60)),h("td",{class:"mono"},r.prior),h("td",{class:"mono"},r.dir),h("td",null,stEl(r.sig,r.lvl)))))))),
+    h("section",{class:"panel c5",id:"curve"}, h("h2",null,"Treasury curve",h("small",null,fmtDate(cv.asof))),
+      h("div",{class:"bars"}, cv.pts.map(p=>h("div",{class:"bar"}, h("div",{class:"bv mono"},p[1].toFixed(2)), h("div",{class:"bf",style:"height:"+Math.round((p[1]-min)/(max-min)*110+10)+"px"}), h("div",{class:"bl mono"},p[0])))),
+      h("div",{class:"chips",style:"margin-top:8px"}, h("span",{class:"chip"},"2s10s +"+cv.s2s10+"bp"), h("span",{class:"chip"},"3m10y +"+cv.s3m10+"bp"), h("span",{class:"chip acc"},cv.shape)),
+      h("p",{class:"src"},link(cv.url,cv.src)," ",tagEl("R")),
+      h("div",{style:"margin-top:8px"}, kvList([["Latest 10-yr", cv.latest10],["10-yr breakeven", M.be_note]]))),
+    h("section",{class:"panel c12",id:"real"}, h("h2",null,"Real-rate decomposition"),
+      h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Tenor","Nominal","Breakeven","Real","Signal"].map(x=>h("th",null,x)))),
+        h("tbody",null,M.real.map(r=>h("tr",{class:"row l2"},h("td",null,link(r.url,r.tenor)," ",tagEl(r.t)),h("td",{class:"mono"},r.nom!=null?r.nom.toFixed(2)+"%":"—"),h("td",{class:"mono"},r.be!=null?r.be.toFixed(2)+"%":"—"),h("td",{class:"mono"},r.real.toFixed(2)+"%"),h("td",{style:"font-size:12.5px"},r.sig)))))),
+      h("p",{class:"faint",style:"font-size:11.5px;margin-top:8px"},M.swaps))
+  ];
+}
+function creditRV(){
+  const R = S.d.credit_rv; if (!R) return null;
+  return h("section",{class:"panel c12",id:"credit-rv"}, h("h2",null,"Credit relative value",h("small",null,"framework: bond relative value")),
+    h("div",{class:"tw"},h("table",null,h("thead",null,h("tr",null,["Issuer","Instrument","Level","Benchmark","Spread","Multiple","Read"].map(x=>h("th",null,x)))),
+      h("tbody",null,R.rows.map(r=>h("tr",{class:"row l"+r.lvl_c},h("td",null,h("b",null,r.issuer)),h("td",null,r.inst),h("td",null,valCell(r.lvl,30)),h("td",{style:"font-size:12px"},r.bench),h("td",{class:"mono"},r.spr),h("td",{class:"mono"},r.mult),h("td",{style:"font-size:12.5px"},r.read)))))),
+    h("p",{class:"faint",style:"font-size:11.5px;margin-top:8px"},R.method));
+}
+
 /* 1. Overview */
 function vOverview(){
   const v = S.d.verdict, c = composite(), e = S.d.eco, bc = e.bubble_count||{};
@@ -226,6 +315,7 @@ function vOverview(){
     hero,
     h("section",{class:"panel c7",id:"alerts"}, h("h2",null,"Alerts",h("small",null,"red = deterioration · green = recovery")), alertList(alerts)),
     h("section",{class:"panel c5",id:"scenarios"}, h("h2",null,"Scenario probabilities",h("small",null,"subjective · change vs prior run")), scenBlock()),
+    thesisPanel(), weeklyPanel(),
     h("section",{class:"panel c7",id:"latest"}, h("h2",null,"Latest developments",h("small",null,fmtDate(S.d.report.date))),
       h("ul",{class:"tight"}, devs.map(x=>h("li",null, x.new===false?h("span",{class:"chip"},"repeat"):null," ",x.x," ",h("span",{class:"src",style:"display:inline"},tagEl(x.t)," ",fmtDate(x.d)," · ",link(x.url,"source")))))),
     h("section",{class:"panel c5",id:"bear"}, h("h2",null,"Bear case"), h("div",{class:"bear",style:"margin-top:0"},h("p",{style:"margin:0"},v.bear_case)),
@@ -236,9 +326,7 @@ function vOverview(){
     h("section",{class:"panel c12",id:"pillars"}, h("h2",null,"Ecosystem pillars"),
       h("div",{class:"pillrow"}, e.pillars.map(p=>h("div",{class:"pill l"+p.lvl,title:p.read}, h("span",{class:"pn"},p.name), stEl(ECON[p.lvl],p.lvl))))),
     h("section",{class:"panel c12",id:"indicators"}, h("h2",null,"Leading indicators", h("small",null,"colour = alert level vs thresholds")), indGrid(S.d.indicators)),
-    chartPanel("composite","Cycle-risk score history",[0.6,1.3,2.0],"c6"),
-    h("section",{class:"panel c6",id:"catalysts"}, h("h2",null,"Upcoming catalysts"),
-      h("ul",{class:"tight"}, S.d.catalysts.slice(0,10).map(c=>h("li",null,h("span",{class:"mono"},c.d?fmtDate(c.d):"Date TBC")," — ",c.e))))
+    chartPanel("composite","Cycle-risk score history",[0.6,1.3,2.0],"c12")
   );
 }
 
@@ -250,6 +338,7 @@ function vCapital(){
   return h("div",{class:"grid"},
     h("section",{class:"panel c12",id:"cap-read"}, h("h2",null,"Read"), h("p",{class:"headline"},C.headline), h("p",null,C.read)),
     h("section",{class:"panel c12",id:"credit-stress"}, h("h2",null,"Credit-stress board"), indGrid(g)),
+    creditRV(),
     chartPanel("crwvcds","CoreWeave 5-yr CDS (bp)",[600,1000,1500],"c6"),
     chartPanel("orclcds","Oracle 5-yr CDS (bp)",[150,250,400],"c6"),
     chartPanel("crwvbond","CoreWeave 9.625% 2032 YTM (%)",[10,13,18],"c6"),
@@ -281,6 +370,7 @@ function vEquities(){
   const row = (lab, key) => h("tr",null,h("td",{class:"muted"},lab), H.map(x=>h("td",null, valCell(x[key], 120))));
   return h("div",{class:"grid"},
     h("section",{class:"panel c12",id:"eq-read"}, h("h2",null,"Read"), h("p",null,E.read)),
+    previewsPanel(), compsPanel(),
     h("section",{class:"panel c12",id:"eq-table"}, h("h2",null,"AI companies: shares and results"),
       h("div",{class:"tw"},h("table",null,
         h("thead",null,h("tr",null,["Company","Group","Last price","YTD","Recent move","Last results","Next results","Watch"].map(x=>h("th",null,x)))),
@@ -358,6 +448,7 @@ function vVC(){
 function vBuild(){
   const e = S.d.eco, R = e.roic, inf = e.pillars.find(p=>p.id==="infra");
   return h("div",{class:"grid"},
+    chainPanel(),
     h("section",{class:"panel c6",id:"infra"}, h("h2",null,"Infrastructure & power",h("small",null,"pillar: "+ECON[inf.lvl])), h("p",{style:"font-size:13px"},inf.read), kvList(inf.m)),
     chartPanel("capex","Big-4 quarterly capex ($B)",null,"c6"),
     h("section",{class:"panel c12",id:"roic"}, h("h2",null,"AI ROIC",h("small",null,"estimate: return on incremental invested capital")),
@@ -375,11 +466,12 @@ function vBuild(){
 function vMacro(){
   const g = S.d.indicators.filter(i=>["Macro","Equity"].includes(i.g));
   return h("div",{class:"grid"},
+    ...macroDash(),
     h("section",{class:"panel c12",id:"policy"}, h("h2",null,"Policy, regulation & geopolitics"),
       h("div",{class:"alerts"}, S.d.policy.map(p=>h("div",{class:"al pol l"+p.lvl},
         h("div",{class:"alh"}, stEl(LVN[p.lvl],p.lvl), h("span",{class:"faint mono",style:"font-size:11px"},p.d?fmtDate(p.d):"")),
         h("div",null, link(p.url,p.x)," ",tagEl(p.t)))))),
-    h("section",{class:"panel c12",id:"macro-ind"}, h("h2",null,"Rates, inflation, valuation"), indGrid(g)),
+    h("section",{class:"panel c12",id:"macro-ind"}, h("h2",null,"Rates, inflation, valuation: indicators"), indGrid(g)),
     chartPanel("ust10","US 10-yr Treasury yield (%)",[4.75,5.25,5.75]),
     chartPanel("real10","US 10-yr real yield (%)",[2.25,2.75,3.15]),
     chartPanel("pe","S&P 500 forward P/E (x)",[21,23])
@@ -481,7 +573,7 @@ function vMethod(){
 }
 
 /* ---------- router ---------- */
-const VIEWS = {overview:vOverview, capital:vCapital, equities:vEquities, adoption:vAdoption, compute:vCompute, vc:vVC, build:vBuild, macro:vMacro, reports:vReports};
+const VIEWS = {overview:vOverview, capital:vCapital, equities:vEquities, adoption:vAdoption, compute:vCompute, vc:vVC, calendar:vCalendar, build:vBuild, macro:vMacro, reports:vReports};
 function route(){
   let cur = (location.hash||"").replace("#",""); if (!VIEWS[cur]) cur = "overview";
   renderTabs(cur);
